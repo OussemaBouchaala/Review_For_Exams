@@ -952,6 +952,21 @@
     out.push({ kind: "title", eyebrow: "🏁", emoji: "🎯", title: T.outro, text: T.outroText });
     return out;
   }
+  const narration = (sc, T) => plain([sc.title, sc.text, sc.tip ? T.tip + ". " + sc.tip : "", sc.list ? sc.list.join(". ") : ""].filter(Boolean).join(". "));
+  // Used by scripts/render-videos.mjs to build the MP4 summaries.
+  window.StudyHub.videoScript = (id) => {
+    const s = SUBJECTS.find((x) => x.id === id);
+    const T = VTXT[s.lang === "fr" ? "fr" : "en"];
+    return videoScenes(s).map((sc) => narration(sc, T));
+  };
+  window.StudyHub.openVideoSlides = (id) => {
+    const s = SUBJECTS.find((x) => x.id === id);
+    const T = VTXT[s.lang === "fr" ? "fr" : "en"];
+    const p = videoPlayer(s, videoScenes(s), T);
+    document.documentElement.style.setProperty("--h", s.hue ?? DEFAULT_HUE);
+    document.body.innerHTML = ""; document.body.append(p); document.body.classList.add("render-mode");
+    p.querySelector(".vid-controls .btn:nth-child(2)").click(); // pause: the script steps through the scenes
+  };
   // Reading time of a scene, in seconds, when no voice is speaking.
   const sceneSecs = (sc) => Math.max(6, plain([sc.title, sc.text, sc.tip].join(" ")).split(" ").length * 0.36 + (sc.diagram ? 4 : 1));
   function videoSection(s) {
@@ -959,6 +974,11 @@
     const scenes = videoScenes(s);
     const mins = Math.max(1, Math.round(scenes.reduce((n, sc) => n + sceneSecs(sc), 0) / 60));
     const host = h("div", { class: "section video-sec" });
+    if (s.videoFile !== false) {
+      const vid = h("video", { class: "vid-file", controls: "", preload: "metadata", playsinline: "", src: `videos/${s.id}.mp4`, poster: `videos/${s.id}.jpg` });
+      host.append(label("🎬", T.label + ` · ~${mins} ${T.min}`), vid);
+      return host;
+    }
     const poster = h("button", { class: "vid-poster", type: "button", onclick: () => { host.innerHTML = ""; host.append(videoPlayer(s, scenes, T)); } },
       h("span", { class: "vid-poster-play", "aria-hidden": "true" }, "▶"),
       h("span", { class: "vid-poster-text" },
@@ -1001,7 +1021,7 @@
       const vv = voices.find((x) => x.lang && x.lang.toLowerCase().startsWith(lang) && /google|natural|premium|enhanced/i.test(x.name)) ||
         voices.find((x) => x.lang && x.lang.toLowerCase().startsWith(lang));
       // Speak sentence by sentence: some browsers cut off long utterances.
-      const parts = plain([sc.title, sc.text, sc.tip ? T.tip + ". " + sc.tip : "", sc.list ? sc.list.join(". ") : ""].filter(Boolean).join(". "))
+      const parts = narration(sc, T)
         .split(/(?<=[.!?:;])\s+/).filter(Boolean);
       let started = false, failed = false;
       parts.forEach((t, i) => {

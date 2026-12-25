@@ -614,3 +614,22 @@ details.more > .block + .block { margin-top: 12px; }
   .vid-slide.with-diagram { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { .vid-slide, .vid-emoji, .vid-list li, .vid-diagram { animation: none; } }
+.vid-file { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 16px; background: #000; box-shadow: var(--shadow); }
+body.render-mode { margin: 0; overflow: hidden; }
+body.render-mode .vid-player { position: fixed; inset: 0; border: 0; border-radius: 0; display: flex; flex-direction: column; box-shadow: none; }
+body.render-mode .vid-stage { flex: 1; aspect-ratio: auto; min-height: 0; overflow: hidden; }
+body.render-mode .vid-controls { display: none; }
+body.render-mode .vid-bar { padding: 10px 24px 16px; background: var(--bg); }
+body.render-mode .vid-seg.now span { animation: none; width: 100%; }
+body.render-mode .vid-slide { animation: none; }
+body.render-mode .vid-slide * { animation: none !important; }
+body.render-mode .replay { display: none; }
+body.render-mode .vid-text h3 { font-size: 2.5rem; }
+body.render-mode .vid-text p, body.render-mode .vid-list { font-size: 1.28rem; line-height: 1.5; }
+body.render-mode .vid-tip { font-size: 1.15rem; }
+body.render-mode .vid-emoji { font-size: 4.2rem; }
+body.render-mode .vid-diagram .diagram { overflow: hidden; }
+body.render-mode .vid-diagram svg { min-width: 0 !important; max-width: 100% !important; height: auto; max-height: 600px; display: block; margin: 0 auto; }
+body.render-mode .vid-slide.wide { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+body.render-mode .vid-slide.wide .vid-diagram svg { max-height: 430px; }
+body.render-mode .vid-slide.wide .vid-text p { max-width: 70ch; }

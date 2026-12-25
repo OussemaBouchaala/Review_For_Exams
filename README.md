@@ -119,8 +119,9 @@ These listings replace the short code excerpts of that section.
 
 ## Video summaries
 
-Each subject page has a 🎬 video summary: a narrated slideshow (the browser's own voice reads it, with
-play/pause, scene bar, speed and fullscreen). It is built from the subject's chapters (`bigPicture` +
+Each subject page plays a 🎬 video summary, `videos/<id>.mp4` (poster `videos/<id>.jpg`). The videos are
+rendered by `node scripts/render-videos.mjs [ids…]` (needs ffmpeg and `pico2wave` from `libttspico-utils`):
+each scene is screenshotted and narrated in French or English. The scenes are built from the subject's chapters (`bigPicture` +
 `bigPictureDiagram`) plus what `subjects/videos.js` adds:
 ```js
 StudyHub.addVideo("<id>", { principle: "…", hard: [{ title: "…", text: "…", diagram, tip }] });
