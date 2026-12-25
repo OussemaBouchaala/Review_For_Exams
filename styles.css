@@ -548,3 +548,9 @@ details.more > .block + .block { margin-top: 12px; }
 .mmd-modern .messageText { fill: var(--ink) !important; }
 .mmd-modern :is(rect.note) { fill: var(--warn-bg) !important; stroke: color-mix(in srgb, var(--warn) 45%, transparent) !important; }
 .mmd-modern line.actor-line { stroke: var(--line) !important; stroke-dasharray: 4 5; }
+
+/* ---------- home: Exams and DS groups ---------- */
+.term-group { display: flex; flex-direction: column; gap: 14px; }
+.term-head { display: flex; flex-direction: column; gap: 4px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.term-head h2 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.term-ico { font-size: 1.3rem; }

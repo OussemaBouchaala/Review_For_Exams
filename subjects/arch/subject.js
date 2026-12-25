@@ -1,5 +1,6 @@
 StudyHub.registerSubject({
   id: "arch",
+  term: "ds",
   hue: 268,
   lang: "fr",
   emoji: "🏛️",

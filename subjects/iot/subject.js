@@ -1,5 +1,6 @@
 StudyHub.registerSubject({
   id: "iot",
+  term: "ds",
   hue: 190,
   emoji: "📡",
   code: "IoT",

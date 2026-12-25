@@ -6,6 +6,7 @@
   const SUBJECTS = [];
   window.StudyHub = {
     registerSubject(s) { SUBJECTS.push(s); },
+    get subjects() { return SUBJECTS; },
     addChapter(subjectId, ch) {
       const s = SUBJECTS.find((x) => x.id === subjectId);
       if (s) s.chapters.push(ch);
@@ -803,26 +804,33 @@
         statTile("🔥", liveStreak(), "day streak", "linear-gradient(90deg,#ff9a3c,#ff4d6d)"),
         statTile("🧠", t.known, `of ${t.cards} cards known`, "linear-gradient(90deg,#22c55e,#14b8a6)"),
         statTile("📖", t.read, `of ${t.lessons} lessons done`, "linear-gradient(90deg,#3b82f6,#8b5cf6)")),
-      h("div", { class: "grid" },
-        SUBJECTS.map((s) => {
-          const total = s.chapters.length;
-          const qn = s.chapters.reduce((n, c) => n + (c.quiz || []).length, 0);
-          const pct = subjectProgress(s);
-          return h("button", { class: "card hued", style: `--h:${s.hue ?? DEFAULT_HUE}`, onclick: () => go({ subject: s, chapter: null }) },
-            h("div", { class: "card-band" }, h("span", { class: "card-emoji" }, s.emoji || "📘"), h("span", { class: "card-code" }, s.code || "Subject")),
-            h("h2", {}, s.title),
-            s.description ? h("p", { class: "meta" }, s.description) : null,
-            h("div", { class: "row" },
-              h("span", { class: "pill" }, `${total} chapter${total === 1 ? "" : "s"}`),
-              h("span", { class: "pill" }, `${qn} questions`),
-              pct ? h("span", { class: "pill hot" }, `${pct}% studied`) : null),
-            h("div", { class: "progress", title: `${pct}% studied` }, h("span", { style: `width:${pct}%` })));
-        }),
-        h("div", { class: "card add" },
-          h("div", { style: "font-size:1.8rem" }, "➕"),
-          h("h3", {}, "Add another subject"),
-          h("p", { class: "meta", html: "Drop a new file in <code>subjects/</code> and list it in <code>index.html</code>. The README shows the format." }))),
+      termGroup("📝", "Exams", "Final term exam: full course of every subject.", SUBJECTS.filter((s) => s.term === "exam"),
+        "The final-exam subjects are on their way."),
+      termGroup("✏️", "DS", "First test (DS): the chapters covered so far.", SUBJECTS.filter((s) => s.term !== "exam")),
       h("div", { class: "section tip" }, label("💡", "Study tip"), h("p", {}, TIPS[Math.floor(Math.random() * TIPS.length)])));
+  }
+
+  // One home-page group of subjects (Exams or DS) with its heading.
+  function termGroup(ico, title, sub, list, empty) {
+    return h("section", { class: "term-group" },
+      h("div", { class: "term-head" },
+        h("h2", {}, h("span", { class: "term-ico" }, ico), " ", title, " ", h("span", { class: "pill" }, `${list.length} subject${list.length === 1 ? "" : "s"}`)),
+        h("p", { class: "meta" }, sub)),
+      list.length ? h("div", { class: "grid" }, list.map(subjectCard)) : h("div", { class: "empty" }, empty || "Nothing here yet."));
+  }
+  function subjectCard(s) {
+    const total = s.chapters.length;
+    const qn = s.chapters.reduce((n, c) => n + (c.quiz || []).length, 0);
+    const pct = subjectProgress(s);
+    return h("button", { class: "card hued", style: `--h:${s.hue ?? DEFAULT_HUE}`, onclick: () => go({ subject: s, chapter: null }) },
+      h("div", { class: "card-band" }, h("span", { class: "card-emoji" }, s.emoji || "📘"), h("span", { class: "card-code" }, s.code || "Subject")),
+      h("h2", {}, s.title),
+      s.description ? h("p", { class: "meta" }, s.description) : null,
+      h("div", { class: "row" },
+        h("span", { class: "pill" }, `${total} chapter${total === 1 ? "" : "s"}`),
+        h("span", { class: "pill" }, `${qn} questions`),
+        pct ? h("span", { class: "pill hot" }, `${pct}% studied`) : null),
+      h("div", { class: "progress", title: `${pct}% studied` }, h("span", { style: `width:${pct}%` })));
   }
 
   function subjectProgress(s) {

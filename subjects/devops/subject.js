@@ -1,5 +1,6 @@
 StudyHub.registerSubject({
   id: "devops",
+  term: "ds",
   hue: 24,
   emoji: "♾️",
   code: "DevOps · GL4",
