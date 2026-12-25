@@ -31,6 +31,13 @@ Or from a terminal: `npm i -g vercel && vercel --prod` inside this folder.
 2. Add one file per chapter with `StudyHub.addChapter("<id>", { … })` (format below).
 3. List the files in `index.html` after `app.js`, subject file first.
 
+The home page groups subjects by `term`: `term: "exam"` goes under **📝 Exams** (final-term exam),
+`term: "ds"` under **✏️ DS** (first test). Add `lang: "fr"` for a French subject.
+
+A subject can also live in a single file, `subjects/<id>/course.js`: an IIFE that calls
+`registerSubject` then `addChapter` for each chapter. The final-exam subjects (indexation, conduite,
+entrepreneuriat, planification, mobiles, video, realite, iot-exam, devops-exam, arch-exam) use this form.
+
 ## Chapter format
 
 ```js
