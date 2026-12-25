@@ -7,6 +7,11 @@
   window.StudyHub = {
     registerSubject(s) { SUBJECTS.push(s); },
     get subjects() { return SUBJECTS; },
+    // Video summary of a subject: { principle: "…", hard: [{ title, text, diagram?, tip? }] }.
+    addVideo(subjectId, v) {
+      const s = SUBJECTS.find((x) => x.id === subjectId);
+      if (s) s.video = v; else console.warn("addVideo: no subject", subjectId);
+    },
     addChapter(subjectId, ch) {
       const s = SUBJECTS.find((x) => x.id === subjectId);
       if (s) s.chapters.push(ch);
@@ -754,6 +759,7 @@
 
   let lastViewKey = "";
   function render() {
+    stopVideo();
     crumbs();
     const hue = state.subject ? state.subject.hue ?? DEFAULT_HUE : DEFAULT_HUE;
     document.documentElement.style.setProperty("--h", hue);
@@ -888,6 +894,7 @@
         h("div", { class: "eyebrow" }, `${s.emoji || "📘"}  ${s.code || "Subject"}`),
         h("h1", { class: "grad-text" }, s.title),
         s.description ? h("p", { class: "lede" }, s.description) : null),
+      videoSection(s),
       s.studyPlan ? h("div", { class: "section" },
         h("h3", {}, "🗺️ Suggested plan for tonight"),
         h("ol", { class: "steps" }, s.studyPlan.map((p) => R("li", p)))) : null,
@@ -914,6 +921,134 @@
         h("h2", {}, "Final exam simulation"),
         h("p", { class: "meta" }, `A mixed quiz drawn from every chapter (${totalQ} questions in the bank), plus written exam-style questions with model answers.`),
         h("div", { class: "row" }, h("button", { class: "btn", onclick: () => go({ chapter: "exam" }) }, "Start the final exam →"))) : null);
+  }
+
+  // ---------- video summary ----------
+  // A narrated slideshow of the subject: its main principle, one scene per chapter (big picture +
+  // diagram), then the hardest concepts. The browser's own voice reads each scene when sound is on.
+  let stopVideo = () => {};
+  const VTXT = {
+    en: { label: "Video summary", play: "Play the summary", scenes: "scenes", min: "min", summary: "Video summary", chapter: "Chapter",
+      hardest: "The hard part", hardTitle: "The hardest concepts", hardIntro: "These are the ideas students most often get wrong. Take them slowly.",
+      hard: "Hard concept", outro: "Now test yourself", outroText: "Go through the chapters, then try the flashcards and the final exam simulation.",
+      voice: "Voice", on: "on", off: "off", tip: "Exam tip", noVoice: "No voice available in this browser: the scenes advance on their own." },
+    fr: { label: "Résumé vidéo", play: "Lancer le résumé", scenes: "scènes", min: "min", summary: "Résumé vidéo", chapter: "Chapitre",
+      hardest: "Le plus difficile", hardTitle: "Les notions les plus difficiles", hardIntro: "Ce sont les idées où l'on se trompe le plus souvent. Prends ton temps.",
+      hard: "Notion difficile", outro: "À toi de jouer", outroText: "Revois les chapitres, puis passe aux flashcards et à la simulation d'examen final.",
+      voice: "Voix", on: "activée", off: "coupée", tip: "Astuce d'examen", noVoice: "Aucune voix disponible dans ce navigateur : les scènes avancent seules." },
+  };
+  const plain = (t) => String(t || "").replace(/\*\*|`|__/g, "").replace(/\s+/g, " ").trim();
+  function videoScenes(s) {
+    const T = VTXT[s.lang === "fr" ? "fr" : "en"];
+    const v = s.video || {};
+    const out = [{ kind: "title", eyebrow: T.summary, emoji: s.emoji || "📘", title: s.title, text: v.principle || s.description }];
+    s.chapters.forEach((ch, i) => out.push({ kind: "chapter", eyebrow: `${T.chapter} ${ch.number ?? i + 1}`, title: ch.title,
+      text: ch.bigPicture || ch.overview, diagram: ch.bigPictureDiagram }));
+    const hard = v.hard || [];
+    if (hard.length) {
+      out.push({ kind: "title", eyebrow: T.hardest, emoji: "🧗", title: T.hardTitle, text: T.hardIntro, list: hard.map((x) => x.title) });
+      hard.forEach((x, i) => out.push({ kind: "hard", eyebrow: `${T.hard} ${i + 1}/${hard.length}`, title: x.title, text: x.text, diagram: x.diagram, tip: x.tip }));
+    }
+    out.push({ kind: "title", eyebrow: "🏁", emoji: "🎯", title: T.outro, text: T.outroText });
+    return out;
+  }
+  // Reading time of a scene, in seconds, when no voice is speaking.
+  const sceneSecs = (sc) => Math.max(6, plain([sc.title, sc.text, sc.tip].join(" ")).split(" ").length * 0.36 + (sc.diagram ? 4 : 1));
+  function videoSection(s) {
+    const T = VTXT[s.lang === "fr" ? "fr" : "en"];
+    const scenes = videoScenes(s);
+    const mins = Math.max(1, Math.round(scenes.reduce((n, sc) => n + sceneSecs(sc), 0) / 60));
+    const host = h("div", { class: "section video-sec" });
+    const poster = h("button", { class: "vid-poster", type: "button", onclick: () => { host.innerHTML = ""; host.append(videoPlayer(s, scenes, T)); } },
+      h("span", { class: "vid-poster-play", "aria-hidden": "true" }, "▶"),
+      h("span", { class: "vid-poster-text" },
+        h("strong", {}, `🎬 ${T.play}`),
+        h("span", { class: "meta" }, `${scenes.length} ${T.scenes} · ~${mins} ${T.min} · ${s.video && s.video.hard ? s.video.hard.map((x) => x.title).slice(0, 3).join(" · ") + "…" : ""}`)));
+    host.append(label("🎬", T.label), poster);
+    return host;
+  }
+  function videoPlayer(s, scenes, T) {
+    const synth = "speechSynthesis" in window ? window.speechSynthesis : null;
+    let idx = 0, playing = true, timer = null, voiceOn = !!synth, rate = 1, token = 0;
+    const stage = h("div", { class: "vid-stage", tabindex: "0" });
+    const bar = h("div", { class: "vid-bar" }, scenes.map((_, i) => h("button", { class: "vid-seg", type: "button", title: String(i + 1), onclick: () => show(i) }, h("span", {}))));
+    const playBtn = h("button", { class: "btn vid-btn", type: "button", onclick: () => toggle() }, "❚❚");
+    const voiceBtn = h("button", { class: "btn ghost vid-btn", type: "button", onclick: () => { voiceOn = !voiceOn; updVoice(); show(idx); } });
+    const rateBtn = h("button", { class: "btn ghost vid-btn", type: "button", onclick: () => { rate = rate >= 1.5 ? 1 : rate + 0.25; rateBtn.textContent = rate + "×"; show(idx); } }, "1×");
+    const fullBtn = h("button", { class: "btn ghost vid-btn", type: "button", title: "Fullscreen", onclick: () => {
+      try { document.fullscreenElement ? document.exitFullscreen() : player.requestFullscreen().catch(() => {}); } catch (e) { /* not allowed here */ }
+    } }, "⛶");
+    const count = h("span", { class: "vid-count" });
+    const player = h("div", { class: "vid-player" }, stage, bar,
+      h("div", { class: "vid-controls" },
+        h("button", { class: "btn ghost vid-btn", type: "button", title: "Previous", onclick: () => show(Math.max(0, idx - 1)) }, "⏮"),
+        playBtn,
+        h("button", { class: "btn ghost vid-btn", type: "button", title: "Next", onclick: () => show(Math.min(scenes.length - 1, idx + 1)) }, "⏭"),
+        count, h("span", { style: "flex:1" }), synth ? voiceBtn : h("span", { class: "meta small" }, T.noVoice), rateBtn, fullBtn));
+    function updVoice() { voiceBtn.textContent = (voiceOn ? "🔊 " : "🔇 ") + T.voice + " " + (voiceOn ? T.on : T.off); }
+    updVoice();
+    function clear() { clearTimeout(timer); timer = null; token++; if (synth) synth.cancel(); }
+    stopVideo = () => { clear(); stopVideo = () => {}; };
+    function next() { if (idx < scenes.length - 1) show(idx + 1); else { playing = false; playBtn.textContent = "↻"; } }
+    function schedule() {
+      const my = ++token;
+      if (!playing || !player.isConnected && idx > 0) return;
+      const sc = scenes[idx];
+      const fallback = () => { timer = setTimeout(() => { if (my === token) next(); }, sceneSecs(sc) * 1000 / rate); };
+      if (!voiceOn || !synth) return fallback();
+      const lang = s.lang === "fr" ? "fr" : "en";
+      const voices = synth.getVoices();
+      const vv = voices.find((x) => x.lang && x.lang.toLowerCase().startsWith(lang) && /google|natural|premium|enhanced/i.test(x.name)) ||
+        voices.find((x) => x.lang && x.lang.toLowerCase().startsWith(lang));
+      // Speak sentence by sentence: some browsers cut off long utterances.
+      const parts = plain([sc.title, sc.text, sc.tip ? T.tip + ". " + sc.tip : "", sc.list ? sc.list.join(". ") : ""].filter(Boolean).join(". "))
+        .split(/(?<=[.!?:;])\s+/).filter(Boolean);
+      let started = false, failed = false;
+      parts.forEach((t, i) => {
+        const u = new SpeechSynthesisUtterance(t);
+        u.lang = lang === "fr" ? "fr-FR" : "en-US"; if (vv) u.voice = vv; u.rate = rate;
+        u.onstart = () => { started = true; };
+        if (i === parts.length - 1) u.onend = () => { if (my === token) timer = setTimeout(() => { if (my === token) next(); }, 700); };
+        u.onerror = () => { if (my === token && !failed) { failed = true; synth.cancel(); clearTimeout(timer); fallback(); } };
+        synth.speak(u);
+      });
+      // If the voice never starts (blocked or missing), fall back to timed scenes.
+      timer = setTimeout(() => { if (my === token && !started && !failed) { failed = true; synth.cancel(); fallback(); } }, 2500);
+    }
+    function show(i) {
+      clear();
+      idx = i;
+      const sc = scenes[i];
+      stage.innerHTML = "";
+      const textCol = h("div", { class: "vid-text" },
+        h("div", { class: "eyebrow" }, sc.eyebrow),
+        sc.emoji && !sc.diagram ? h("div", { class: "vid-emoji" }, sc.emoji) : null,
+        h("h3", {}, sc.title),
+        sc.text ? R("p", sc.text) : null,
+        sc.list ? h("ol", { class: "vid-list" }, sc.list.map((t) => R("li", t))) : null,
+        sc.tip ? h("div", { class: "vid-tip" }, "💡 ", h("span", { html: rich(sc.tip) })) : null);
+      const slide = h("div", { class: "vid-slide " + (sc.diagram ? "with-diagram" : "solo") + " kind-" + sc.kind }, textCol,
+        sc.diagram ? h("div", { class: "vid-diagram" }, diagramEl(sc.diagram)) : null);
+      stage.append(slide);
+      [...bar.children].forEach((b, j) => { b.classList.toggle("done", j < i); b.classList.toggle("now", j === i); });
+      bar.style.setProperty("--dur", (voiceOn && synth ? 0 : sceneSecs(sc) / rate) + "s");
+      count.textContent = `${i + 1} / ${scenes.length}`;
+      playBtn.textContent = playing ? "❚❚" : "▶";
+      schedule();
+    }
+    function toggle() {
+      if (!playing && idx === scenes.length - 1 && playBtn.textContent === "↻") { playing = true; return show(0); }
+      playing = !playing;
+      if (playing) show(idx); else { clear(); playBtn.textContent = "▶"; bar.querySelector(".now")?.classList.add("paused"); }
+    }
+    stage.addEventListener("keydown", (e) => {
+      if (e.key === " ") { e.preventDefault(); toggle(); }
+      else if (e.key === "ArrowRight") show(Math.min(scenes.length - 1, idx + 1));
+      else if (e.key === "ArrowLeft") show(Math.max(0, idx - 1));
+    });
+    if (synth && !synth.getVoices().length) synth.onvoiceschanged = () => {};
+    show(0);
+    return player;
   }
 
   function chapterView(s, ch) {

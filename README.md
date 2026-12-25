@@ -116,3 +116,12 @@ Full, runnable programs live in `subjects/<id>/java/*.java`. Each file starts wi
 `// @section <chapterId> | <section title>`. Run `node scripts/build-java.mjs <id>` (needs a JDK):
 it runs every program and writes `subjects/<id>/code.js` with the source and its real console output.
 These listings replace the short code excerpts of that section.
+
+## Video summaries
+
+Each subject page has a 🎬 video summary: a narrated slideshow (the browser's own voice reads it, with
+play/pause, scene bar, speed and fullscreen). It is built from the subject's chapters (`bigPicture` +
+`bigPictureDiagram`) plus what `subjects/videos.js` adds:
+```js
+StudyHub.addVideo("<id>", { principle: "…", hard: [{ title: "…", text: "…", diagram, tip }] });
+```

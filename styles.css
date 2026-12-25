@@ -568,3 +568,49 @@ details.more > .block + .block { margin-top: 12px; }
 .term-card .enter .arrow { transition: transform .2s; }
 .term-exams { border-top: 4px solid #8b5cf6; }
 .term-ds { border-top: 4px solid #f59e0b; }
+
+/* Video summary */
+.vid-poster { display: flex; align-items: center; gap: 18px; width: 100%; text-align: left; padding: 18px 20px; border-radius: 18px; border: 1px solid var(--line);
+  background: linear-gradient(120deg, color-mix(in srgb, var(--grad-1) 18%, var(--surface)), color-mix(in srgb, var(--grad-2, var(--grad-1)) 12%, var(--surface))); color: var(--ink); cursor: pointer; font: inherit; }
+.vid-poster:hover .vid-poster-play { transform: scale(1.08); }
+.vid-poster-play { flex: none; width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; font-size: 1.4rem; color: #fff;
+  background: linear-gradient(135deg, var(--grad-1), var(--grad-2, var(--grad-1))); box-shadow: var(--shadow); transition: transform .2s; padding-left: 4px; }
+.vid-poster-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.vid-poster-text strong { font-size: 1.1rem; }
+.vid-player { border: 1px solid var(--line); border-radius: 18px; overflow: hidden; background: var(--surface); box-shadow: var(--shadow); }
+.vid-player:fullscreen { display: flex; flex-direction: column; border-radius: 0; }
+.vid-player:fullscreen .vid-stage { flex: 1; aspect-ratio: auto; }
+.vid-stage { aspect-ratio: 16 / 9; min-height: 360px; overflow: auto; outline: none;
+  background: radial-gradient(130% 100% at 0% 0%, color-mix(in srgb, var(--grad-1) 16%, var(--bg)), var(--bg)); }
+.vid-slide { height: 100%; display: grid; gap: 22px; padding: clamp(18px, 3.5vw, 40px); align-content: center; animation: vidIn .6s ease both; }
+.vid-slide.with-diagram { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); align-items: center; }
+.vid-slide.solo { max-width: 860px; margin: 0 auto; text-align: center; justify-items: center; }
+.vid-slide.solo .vid-list { text-align: left; }
+.vid-text { display: flex; flex-direction: column; gap: 10px; }
+.vid-text h3 { font-size: clamp(1.35rem, 2.6vw, 2.1rem); line-height: 1.12; margin: 0; }
+.vid-text p { margin: 0; font-size: 1.02rem; color: var(--ink); }
+.vid-emoji { font-size: 3.2rem; line-height: 1; animation: vidPop .7s .15s ease both; }
+.vid-list { margin: 4px 0 0; padding-left: 1.3em; display: grid; gap: 6px; }
+.vid-list li { animation: vidIn .5s ease both; }
+.vid-list li:nth-child(2) { animation-delay: .25s } .vid-list li:nth-child(3) { animation-delay: .5s } .vid-list li:nth-child(4) { animation-delay: .75s } .vid-list li:nth-child(5) { animation-delay: 1s }
+.vid-tip { padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--grad-1) 12%, var(--surface)); font-size: .95rem; }
+.vid-diagram .block { margin: 0; }
+.vid-diagram { animation: vidIn .7s .2s ease both; }
+.vid-bar { display: flex; gap: 3px; padding: 8px 12px 0; }
+.vid-seg { flex: 1; height: 6px; border: 0; padding: 0; border-radius: 3px; background: var(--line); cursor: pointer; overflow: hidden; }
+.vid-seg span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--grad-1), var(--grad-2, var(--grad-1))); }
+.vid-seg.done span { width: 100%; }
+.vid-seg.now span { animation: vidFill var(--dur, 0s) linear forwards; }
+.vid-bar[style*="--dur: 0s"] .vid-seg.now span { animation: none; width: 50%; }
+.vid-seg.now.paused span { animation-play-state: paused; }
+.vid-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 12px 12px; }
+.vid-btn { min-width: 44px; min-height: 40px; padding: 6px 12px; }
+.vid-count { font-variant-numeric: tabular-nums; color: var(--muted); font-size: .9rem; }
+@keyframes vidIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes vidPop { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
+@keyframes vidFill { from { width: 0; } to { width: 100%; } }
+@media (max-width: 760px) {
+  .vid-stage { aspect-ratio: auto; min-height: 460px; }
+  .vid-slide.with-diagram { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { .vid-slide, .vid-emoji, .vid-list li, .vid-diagram { animation: none; } }

@@ -6,6 +6,7 @@
   StudyHub.registerSubject({
     id: S,
     term: "exam",
+    lang: "fr",
     hue: 210,
     emoji: "🏛️",
     code: "RT5 · INSAT",
