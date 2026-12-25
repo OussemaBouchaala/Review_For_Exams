@@ -554,3 +554,17 @@ details.more > .block + .block { margin-top: 12px; }
 .term-head { display: flex; flex-direction: column; gap: 4px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
 .term-head h2 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .term-ico { font-size: 1.3rem; }
+
+/* Home section picker (Exams / DS) */
+.term-pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 18px; }
+.term-card { display: flex; flex-direction: column; gap: 12px; text-align: left; padding: 26px; min-height: 230px; }
+.term-card-ico { font-size: 2.4rem; line-height: 1; }
+.term-card h2 { font-size: 1.8rem; margin: 0; }
+.term-card .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.term-card .chip { font-size: .8rem; padding: 4px 9px; border-radius: 999px; background: var(--chip, rgba(127,127,160,.12)); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.term-card .row { margin-top: auto; align-items: center; }
+.term-card .enter { margin-left: auto; font-weight: 700; display: inline-flex; gap: 6px; }
+.term-card:hover .enter .arrow { transform: translateX(4px); }
+.term-card .enter .arrow { transition: transform .2s; }
+.term-exams { border-top: 4px solid #8b5cf6; }
+.term-ds { border-top: 4px solid #f59e0b; }

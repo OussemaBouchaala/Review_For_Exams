@@ -659,14 +659,20 @@
   }
 
   // ---------- routing (in-page state) ----------
-  const state = { subject: null, chapter: null, tab: "learn" };
+  const state = { term: null, subject: null, chapter: null, tab: "learn" };
+  // Home sections: the student first picks one, then enters it.
+  const TERMS = {
+    exams: { ico: "📝", title: "Exams", sub: "Final term exam: full course of every subject.", test: (s) => s.term === "exam", empty: "The final-exam subjects are on their way." },
+    ds: { ico: "✏️", title: "DS", sub: "First test (DS): the chapters covered so far.", test: (s) => s.term !== "exam" },
+  };
+  const termOf = (s) => (s && s.term === "exam" ? "exams" : "ds");
   const app = () => $("#app");
   const TABS = [
     ["learn", "📖 Learn"], ["cheat", "⚡ Cheat sheet"], ["cards", "🃏 Flashcards"], ["quiz", "🎯 Quiz"], ["written", "✍️ Exam questions"],
   ];
   // The URL hash mirrors the state (#/subject/chapter/tab), so the browser's back button works too.
   function toHash() {
-    if (!state.subject) return "#/";
+    if (!state.subject) return state.term ? "#/" + state.term : "#/";
     if (!state.chapter) return "#/" + state.subject.id;
     if (state.chapter === "exam") return "#/" + state.subject.id + "/exam";
     return "#/" + state.subject.id + "/" + state.chapter.id + "/" + state.tab;
@@ -678,7 +684,8 @@
     if (subject && cid === "exam") chapter = "exam";
     else if (subject && cid) chapter = subject.chapters.find((c) => c.id === cid) || null;
     const okTab = TABS.some(([k]) => k === tab) ? tab : "learn";
-    Object.assign(state, { subject, chapter, tab: okTab });
+    const term = subject ? termOf(subject) : TERMS[sid] ? sid : null;
+    Object.assign(state, { term, subject, chapter, tab: okTab });
   }
   function go(next, { replace = false } = {}) {
     Object.assign(state, next);
@@ -701,7 +708,8 @@
   }
   function back() {
     if (state.chapter) go({ chapter: null });
-    else go({ subject: null, chapter: null });
+    else if (state.subject) go({ subject: null, chapter: null });
+    else go({ term: null });
   }
 
   function crumbLink(text, next) {
@@ -711,17 +719,21 @@
     const c = $("#crumbs");
     c.innerHTML = "";
     const parts = [];
+    if (state.term) {
+      const t = TERMS[state.term];
+      parts.push(state.subject ? crumbLink(t.ico + " " + t.title, { subject: null, chapter: null }) : h("span", {}, t.ico + " " + t.title));
+    }
     if (state.subject) parts.push(state.chapter ? crumbLink(state.subject.title, { chapter: null }) : h("span", {}, state.subject.title));
     if (state.chapter === "exam") parts.push(h("span", {}, "Final exam"));
     else if (state.chapter) parts.push(h("span", {}, state.chapter.short || state.chapter.title));
     parts.forEach((p, i) => { if (i) c.append(h("span", { class: "crumb-sep", "aria-hidden": "true" }, "/")); c.append(p); });
   }
   function backBar() {
-    if (!state.subject) return null;
-    const text = state.chapter ? "Back to chapters" : "All subjects";
+    if (!state.subject && !state.term) return null;
+    const text = state.chapter ? "Back to chapters" : state.subject ? "All " + TERMS[state.term || "ds"].title + " subjects" : "Choose a section";
     return h("div", { class: "row backbar" },
       h("button", { class: "btn back", onclick: back }, h("span", { class: "arrow" }, "←"), text),
-      state.chapter ? h("button", { class: "btn ghost", onclick: () => go({ subject: null, chapter: null }) }, "🏠 Home") : null);
+      state.subject ? h("button", { class: "btn ghost", onclick: () => go({ term: null, subject: null, chapter: null }) }, "🏠 Home") : null);
   }
 
   // Each direct child of a view rises in, one after another; grids stagger their cards too.
@@ -745,13 +757,13 @@
     crumbs();
     const hue = state.subject ? state.subject.hue ?? DEFAULT_HUE : DEFAULT_HUE;
     document.documentElement.style.setProperty("--h", hue);
-    const key = (state.subject ? state.subject.id : "") + "/" + (state.chapter === "exam" ? "exam" : state.chapter ? state.chapter.id : "");
+    const key = (state.term || "") + ":" + (state.subject ? state.subject.id : "") + "/" + (state.chapter === "exam" ? "exam" : state.chapter ? state.chapter.id : "");
     const root = app();
     root.classList.toggle("same-view", key === lastViewKey);
     lastViewKey = key;
     root.innerHTML = "";
     let view;
-    if (!state.subject) view = homeView();
+    if (!state.subject) view = state.term ? termView(state.term) : homeView();
     else if (!state.chapter) view = subjectView(state.subject);
     else if (state.chapter === "exam") view = examView(state.subject);
     else view = chapterView(state.subject, state.chapter);
@@ -798,19 +810,39 @@
       h("div", { class: "hero" },
         h("div", { class: "eyebrow" }, greeting(), " ", h("span", { class: "wave" }, "👋")),
         h("h1", { html: 'What are we <span class="grad-text">studying</span> today?' }),
-        h("p", { class: "lede" }, "Pick a subject. Each one has plain-language lessons, analogies, diagrams, a cheat sheet, flashcards and quizzes that score you and explain every answer.")),
+        h("p", { class: "lede" }, "Pick a section (Exams or DS), then a subject. Each one has plain-language lessons, analogies, diagrams, a cheat sheet, flashcards and quizzes that score you and explain every answer.")),
       h("div", { class: "stats" },
         statTile("⚡", m.xp || 0, `XP · level ${levelOf(m.xp || 0)}`, null, h("div", { class: "level-bar", title: `${lvlPct}% to next level` }, h("span", { style: `width:${lvlPct}%` }))),
         statTile("🔥", liveStreak(), "day streak", "linear-gradient(90deg,#ff9a3c,#ff4d6d)"),
         statTile("🧠", t.known, `of ${t.cards} cards known`, "linear-gradient(90deg,#22c55e,#14b8a6)"),
         statTile("📖", t.read, `of ${t.lessons} lessons done`, "linear-gradient(90deg,#3b82f6,#8b5cf6)")),
-      termGroup("📝", "Exams", "Final term exam: full course of every subject.", SUBJECTS.filter((s) => s.term === "exam"),
-        "The final-exam subjects are on their way."),
-      termGroup("✏️", "DS", "First test (DS): the chapters covered so far.", SUBJECTS.filter((s) => s.term !== "exam")),
+      h("section", { class: "term-group" },
+        h("div", { class: "term-head" }, h("h2", {}, "Choose a section"), h("p", { class: "meta" }, "Pick the test you are revising for, then enter it.")),
+        h("div", { class: "term-pick" }, Object.keys(TERMS).map(termChoice))),
       h("div", { class: "section tip" }, label("💡", "Study tip"), h("p", {}, TIPS[Math.floor(Math.random() * TIPS.length)])));
   }
 
-  // One home-page group of subjects (Exams or DS) with its heading.
+  // A big card on the home page that enters one section (Exams or DS).
+  function termChoice(key) {
+    const t = TERMS[key];
+    const list = SUBJECTS.filter(t.test);
+    const pct = list.length ? Math.round(list.reduce((n, s) => n + subjectProgress(s), 0) / list.length) : 0;
+    return h("button", { class: "card term-card term-" + key, onclick: () => go({ term: key, subject: null, chapter: null }) },
+      h("div", { class: "term-card-ico" }, t.ico),
+      h("h2", {}, t.title),
+      h("p", { class: "meta" }, t.sub),
+      h("div", { class: "chips" }, list.slice(0, 10).map((s) => h("span", { class: "chip", title: s.title }, (s.emoji || "📘") + " " + (s.short || s.title.split(/[:(]/)[0].trim())))),
+      h("div", { class: "row" },
+        h("span", { class: "pill" }, `${list.length} subject${list.length === 1 ? "" : "s"}`),
+        pct ? h("span", { class: "pill hot" }, `${pct}% studied`) : null,
+        h("span", { class: "enter" }, "Enter ", h("span", { class: "arrow" }, "→"))));
+  }
+  // The page of one section: its subjects.
+  function termView(key) {
+    const t = TERMS[key];
+    return h("div", {}, termGroup(t.ico, t.title, t.sub, SUBJECTS.filter(t.test), t.empty));
+  }
+  // One group of subjects (Exams or DS) with its heading.
   function termGroup(ico, title, sub, list, empty) {
     return h("section", { class: "term-group" },
       h("div", { class: "term-head" },
@@ -822,7 +854,7 @@
     const total = s.chapters.length;
     const qn = s.chapters.reduce((n, c) => n + (c.quiz || []).length, 0);
     const pct = subjectProgress(s);
-    return h("button", { class: "card hued", style: `--h:${s.hue ?? DEFAULT_HUE}`, onclick: () => go({ subject: s, chapter: null }) },
+    return h("button", { class: "card hued", style: `--h:${s.hue ?? DEFAULT_HUE}`, onclick: () => go({ term: termOf(s), subject: s, chapter: null }) },
       h("div", { class: "card-band" }, h("span", { class: "card-emoji" }, s.emoji || "📘"), h("span", { class: "card-code" }, s.code || "Subject")),
       h("h2", {}, s.title),
       s.description ? h("p", { class: "meta" }, s.description) : null,
@@ -1276,7 +1308,7 @@
 
   // ---------- boot ----------
   function boot() {
-    $("#home").addEventListener("click", () => go({ subject: null, chapter: null }));
+    $("#home").addEventListener("click", () => go({ term: null, subject: null, chapter: null }));
     const tbtn = $("#theme");
     const setTheme = (t) => { if (t) document.documentElement.setAttribute("data-theme", t); else document.documentElement.removeAttribute("data-theme"); try { localStorage.setItem("studyhub:theme", t || ""); } catch (e) {} };
     const syncIcon = () => { tbtn.textContent = isDark() ? "☀️" : "🌙"; };
